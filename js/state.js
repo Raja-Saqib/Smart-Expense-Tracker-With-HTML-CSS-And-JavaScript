@@ -829,6 +829,14 @@ export const addTransaction = async ({
             }
     });
 
+    if (!result?.success || !result.state) {
+      throw new Error(
+        result?.cloudError?.message ??
+        result?.syncStateError?.message ??
+        "Transaction could not be saved"
+      );
+    }
+
     // LOCAL PERSISTENCE SUCCEEDED.
     // Cloud availability does not change that.
 
@@ -912,6 +920,14 @@ export const deleteTransaction = async (
         transactionId: normalizedId
       }
     });
+
+    if (!result?.success || !result.state) {
+      throw new Error(
+        result?.cloudError?.message ??
+        result?.syncStateError?.message ??
+        "Transaction could not be deleted"
+      );
+    }
 
     pushUndoState(
       createUndoState({

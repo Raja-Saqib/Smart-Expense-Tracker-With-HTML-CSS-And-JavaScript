@@ -94,7 +94,22 @@ const createStateEvent = state => {
  */
 export const broadcastState = state => {
   if (!channel) {
-    return;
+    return false;
+  }
+
+  if (
+    !state ||
+    typeof state !== "object" ||
+    !Array.isArray(state.transactions) ||
+    !state.cloudMeta ||
+    typeof state.cloudMeta !== "object" ||
+    !["pie", "donut"].includes(state.chartMode)
+  ) {
+    console.warn(
+      "Skipped cross-tab broadcast: invalid state supplied."
+    );
+
+    return false;
   }
 
   const event =
@@ -104,6 +119,8 @@ export const broadcastState = state => {
     type: "STATE_UPDATE",
     payload: event
   });
+
+  return true;
 };
 
 /**
