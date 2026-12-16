@@ -45,6 +45,92 @@ const getVersion = state => {
   return version;
 };
 
+
+const normalizeCloudState = (
+  cloudState,
+  fallbackState = {}
+) => {
+  if (
+    !cloudState ||
+    typeof cloudState !== "object" ||
+    !Array.isArray(cloudState.transactions)
+  ) {
+    throw new OperationConflictError(
+      "Cloud returned an invalid state during retry."
+    );
+  }
+
+  if (
+    cloudState.chartMode !== "pie" &&
+    cloudState.chartMode !== "donut"
+  ) {
+    throw new OperationConflictError(
+      "Cloud returned an invalid chart mode during retry."
+    );
+  }
+
+  // Support both formats:
+  // Application: cloudMeta.version
+  // Supabase:    version
+  const rawVersion =
+    cloudState.cloudMeta?.version ??
+    cloudState.version;
+
+  const version = Number(rawVersion);
+
+  if (
+    rawVersion === null ||
+    rawVersion === undefined ||
+    !Number.isSafeInteger(version) ||
+    version < 0
+  ) {
+    throw new OperationConflictError(
+      "Cloud returned an invalid version during retry."
+    );
+  }
+
+  const rawUpdatedAt =
+    cloudState.cloudMeta?.updatedAt ??
+    cloudState.updatedAt;
+
+  const updatedAt = Number(rawUpdatedAt);
+
+  return {
+    ...fallbackState,
+
+    transactions:
+      structuredClone(
+        cloudState.transactions
+      ),
+
+    chartMode:
+      cloudState.chartMode,
+
+    cloudMeta: {
+      version,
+
+      updatedAt:
+        Number.isFinite(updatedAt) &&
+        updatedAt >= 0
+          ? updatedAt
+          : 0,
+
+      deviceId:
+        cloudState.cloudMeta?.deviceId ??
+        cloudState.updatedBy ??
+        null
+    },
+
+    meta:
+      structuredClone(
+        cloudState.meta ??
+        fallbackState.meta ??
+        {}
+      )
+  };
+};
+
+
 const REBASEABLE_OPERATION_TYPES =
   new Set([
     "add",
@@ -555,7 +641,7 @@ export const saveWithRetry = async ({
     });
 
     try {
-      const savedState =
+      const cloudState =
         await pushToCloud({
           userId,
 
@@ -578,6 +664,12 @@ export const saveWithRetry = async ({
           nextVersion
         });
 
+      const savedState =
+        normalizeCloudState(
+          cloudState,
+          nextState
+        );
+
       /*
        * Successful conditional write.
        *
@@ -587,9 +679,8 @@ export const saveWithRetry = async ({
       return {
         success: true,
         state: savedState,
-        version: Number(
-          savedState.version
-        ),
+        version:
+          savedState.cloudMeta.version,
         attempts: attempt,
         rebased: attempt > 1
       };
@@ -664,7 +755,11 @@ export const saveWithRetry = async ({
        * This guarantees that every retry starts
        * from the newest state.
        */
-      workingState = latestState;
+      workingState =
+        normalizeCloudState(
+          latestState,
+          workingState
+        );
     }
   }
 
