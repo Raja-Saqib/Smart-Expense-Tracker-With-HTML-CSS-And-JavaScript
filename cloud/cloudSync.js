@@ -1,5 +1,8 @@
 import { supabase } from "./supabaseClient.js";
 import { deviceId } from "../js/deviceIdentity.js";
+import {
+  isSupportedCurrency
+} from "../js/currency.js";
 
 export class CloudUnavailableError extends Error {
   constructor(message, details = {}) {
@@ -214,7 +217,7 @@ const VALID_CATEGORIES = new Set([
   "Other"
 ]);
 
-const TRANSACTION_FIELDS = new Set([
+const REQUIRED_TRANSACTION_FIELDS = new Set([
   "id",
   "text",
   "category",
@@ -222,6 +225,11 @@ const TRANSACTION_FIELDS = new Set([
   "date",
   "updatedAt",
   "updatedBy"
+]);
+
+const TRANSACTION_FIELDS = new Set([
+  ...REQUIRED_TRANSACTION_FIELDS,
+  "currency"
 ]);
 
 const MAX_TEXT_LENGTH = 200;
@@ -299,7 +307,7 @@ export const validateTransaction = transaction => {
   // Required fields
   // -----------------------------------------
 
-  for (const field of TRANSACTION_FIELDS) {
+  for (const field of REQUIRED_TRANSACTION_FIELDS) {
     if (!hasOwn(transaction, field)) {
       errors[field] = "Required field is missing";
     }
@@ -368,6 +376,20 @@ export const validateTransaction = transaction => {
         errors.category =
           "category is not an allowed transaction category";
       }
+    }
+  }
+
+  // -----------------------------------------
+  // currency
+  // -----------------------------------------
+
+  if (hasOwn(transaction, "currency")) {
+    if (
+      typeof transaction.currency !== "string" ||
+      !isSupportedCurrency(transaction.currency)
+    ) {
+      errors.currency =
+        "currency must be a supported currency code";
     }
   }
 

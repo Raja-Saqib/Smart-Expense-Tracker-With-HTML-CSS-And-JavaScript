@@ -1,7 +1,7 @@
 import { transactions, setTransactions, saveData, activeCategory, addTransaction, editTransaction, deleteTransaction, setActiveCategory, switchStateIdentity, } from "./state.js";
 import { getFiltered } from "./filters.js";
 import { formatMoney, showError } from "./utils.js";
-import { addTransactionToDOM, renderList, updateSummary, renderCategories, updateUndoUI, applyConflictResolutions, renderCategoryFilterChips } from "./ui.js";
+import { addTransactionToDOM, renderList, updateSummary, renderCategories, updateUndoUI, applyConflictResolutions, renderCategoryFilterChips, showImportModeModal } from "./ui.js";
 import { drawChart } from "./chart.js";
 import { attachChartHover } from "./chartHover.js";
 import { attachChartClick } from "./chartClick.js";

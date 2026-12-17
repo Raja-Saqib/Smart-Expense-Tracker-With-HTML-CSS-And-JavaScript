@@ -8,7 +8,6 @@ import {
 } from "./transactionRules.js";
 
 const REQUIRED_HEADERS = [
-    "description",
     "category",
     "amount",
     "date"
@@ -268,11 +267,8 @@ const validateImportedTransaction = transaction => {
         return "Invalid transaction";
     }
 
-    if (
-        typeof transaction.text !== "string" ||
-        !transaction.text.trim()
-    ) {
-        return "Description is required";
+    if (typeof transaction.text !== "string") {
+        return "Description must be text";
     }
 
     if (
@@ -388,12 +384,6 @@ const buildImportedTransaction = (
         rawCurrency
             ? rawCurrency
             : DEFAULT_CURRENCY;
-
-    if (!text) {
-        return {
-            error: "Description is required"
-        };
-    }
 
     if (!category) {
         return {
